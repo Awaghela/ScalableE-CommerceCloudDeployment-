@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euxo pipefail
+
+yum update -y
+yum install -y docker
+systemctl enable docker
+systemctl start docker
+
+# Pull your container image (placeholder):
+# In production, you'd authenticate to ECR and pull the built image.
+# For demo, we'll run a public image name you can replace after pushing to ECR.
+IMAGE="ecommerce-api:latest"
+
+# Example: if using ECR, replace IMAGE with your ECR repo URI.
+# IMAGE="${ecr_repo}:latest"
+
+# Create env file for container
+cat > /opt/ecommerce.env <<EOF
+DATABASE_URL=postgresql://${db_user}:${db_password}@${rds_endpoint}:5432/${db_name}
+EOF
+
+# NOTE: You need to ensure the image exists on the instance.
+# This template is intentionally a starting point:
+# - You can bake the image into AMI, or
+# - Pull from ECR, or
+# - Use a startup script to build from source.
+
+# Try to run (will fail if image not present). Replace with your own pull/build logic.
+docker rm -f ecommerce-api || true
+docker run -d --name ecommerce-api --env-file /opt/ecommerce.env -p 8080:8080 $IMAGE || true
